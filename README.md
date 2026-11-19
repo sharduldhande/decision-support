@@ -61,7 +61,7 @@ Design choices:
 | Jobs | S3 presigned POST, S3 event notifications, DynamoDB (on-demand, TTL) |
 | Worker | Lambda container image (arm64) from ECR |
 | LLM | Claude Haiku 5.5 with structured output |
-| Orchestration | LangChain, LangSmith tracing |
+| Orchestration | LangChain |
 | Embeddings | Amazon Titan Text Embeddings V2 on Bedrock |
 | Vector database | ChromaDB, built ahead of time and shipped inside the image |
 | Secrets | SSM Parameter Store |
