@@ -1,3 +1,6 @@
+> [!NOTE]
+> This is an open source academic / portfolio project to demonstrate clinical AI and RAG development skills.
+
 # Coronary Decision Support System
 
 > *This is a demo and should not be used for real world  decision making.*
