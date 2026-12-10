@@ -70,7 +70,7 @@ function stopTimer() {
 
 form.addEventListener("submit", (e) => {
   e.preventDefault();
-  analyze(() => fileInput.files[0]);
+  analyze(() => fileInput.files[0], "own");
 });
 
 sample.addEventListener("click", () => {
@@ -78,7 +78,7 @@ sample.addEventListener("click", () => {
     const res = await fetch(SAMPLE_URL);
     if (!res.ok) throw new Error("Could not load the sample report. Try downloading it and uploading it instead.");
     return new File([await res.blob()], SAMPLE_URL, { type: "application/pdf" });
-  });
+  }, "sample");
 });
 
 const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
@@ -107,8 +107,21 @@ function isTemporary(err) {
   return err.name === "TypeError" || err.name === "TimeoutError" || err.status === 429 || err.status >= 500;
 }
 
-async function analyze(getFile) {
+// Google Analytics events for runs: sample vs. own PDF, and how each one ended.
+let run = null;
+function track(name, params) {
+  if (typeof window.gtag === "function") window.gtag("event", name, params);
+}
+function trackEnd(name, extra = {}) {
+  if (!run) return;
+  track(name, { source: run.source, seconds: Math.round((Date.now() - run.started) / 1000), ...extra });
+  run = null;
+}
+
+async function analyze(getFile, source) {
   if (busy || !token) return;
+  run = { source, started: Date.now() };
+  track("analysis_start", { source });
   busy = true;
   updateButtons();
   resultBox.replaceChildren();
@@ -139,6 +152,7 @@ async function analyze(getFile) {
       ? "The server did not respond. Check your connection and try again."
       : err.message || "Could not reach the server. Check your connection and try again.";
     setStatus(message, { busy: false, error: true });
+    trackEnd("analysis_error", { reason: message.slice(0, 100) });
   } finally {
     stopTimer();
     // Turnstile tokens are single-use: get a fresh one for the next attempt.
@@ -164,6 +178,7 @@ async function waitForJob(jobId) {
     }
     if (job.status === "done") {
       setStatus(`Done in ${elapsed.textContent}.`, { busy: false });
+    trackEnd("analysis_done");
       renderResult(job.result);
       resultBox.scrollIntoView({ block: "start" });
       return;
